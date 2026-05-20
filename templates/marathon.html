@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>科室绩效马拉松赛道</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #ffffff;
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+    }
+
+    /* 标题区 */
+    .header {
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 30px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      margin-bottom: 20px;
+    }
+
+    .header h1 {
+      font-size: 36px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #00d4ff, #00ff88);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header .month-badge {
+      font-size: 24px;
+      padding: 8px 24px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      border-radius: 20px;
+    }
+
+    /* 赛道Canvas区 */
+    .track-section {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    #trackCanvas {
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* 科室图例区 */
+    .legend-panel {
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 280px;
+      max-height: 80%;
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .legend-panel::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .legend-panel::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.3);
+      border-radius: 3px;
+    }
+
+    .legend-title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      transition: all 0.3s ease;
+    }
+
+    .legend-item:hover {
+      background: rgba(255, 255, 255, 0.1);
+      transform: translateX(-4px);
+    }
+
+    .legend-item .color-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      margin-right: 12px;
+      flex-shrink: 0;
+    }
+
+    .legend-item .dept-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .legend-item .dept-name {
+      font-size: 16px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .legend-item .dept-distance {
+      font-size: 14px;
+      color: #00ff88;
+      margin-top: 4px;
+    }
+
+    .legend-item .rank-badge {
+      font-size: 12px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* 控制面板 */
+    .control-panel {
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 0 30px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 12px;
+      margin-top: 20px;
+    }
+
+    .control-btn {
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: 500;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-btn.primary {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+    }
+
+    .control-btn.primary:hover {
+      transform: scale(1.05);
+      box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+    }
+
+    .control-btn.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .control-btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .control-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .metric-selector {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .metric-selector label {
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .metric-selector select {
+      padding: 8px 16px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+      cursor: pointer;
+    }
+
+    .metric-selector select option {
+      background: #1a1a2e;
+    }
+
+    /* 刷新状态指示器 */
+    .refresh-indicator {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 20px;
+      background: rgba(255, 193, 7, 0.9);
+      color: #000;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      display: none;
+      z-index: 1000;
+    }
+
+    .refresh-indicator.show {
+      display: block;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    /* 数据加载失败提示 */
+    .error-toast {
+      position: fixed;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 24px;
+      background: rgba(220, 53, 69, 0.95);
+      color: white;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      z-index: 1000;
+    }
+
+    .error-toast.show {
+      display: block;
+    }
+
+    /* 全屏适配 */
+    @media (min-width: 1920px) {
+      .header h1 { font-size: 42px; }
+      .header .month-badge { font-size: 28px; }
+      .legend-panel { width: 320px; }
+      .control-btn { padding: 14px 32px; font-size: 18px; }
+    }
+
+    @media (max-width: 1366px) {
+      .header h1 { font-size: 28px; }
+      .legend-panel { width: 220px; }
+      .control-panel { gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="refresh-indicator" id="refreshIndicator">数据刷新中...</div>
+  <div class="error-toast" id="errorToast">数据加载失败，将保留上一次数据</div>
+
+  <div class="container">
+    <!-- 标题区 -->
+    <div class="header">
+      <h1>科室绩效马拉松赛道</h1>
+      <div class="month-badge" id="currentMonth">2026-04</div>
+    </div>
+
+    <!-- 赛道Canvas区 -->
+    <div class="track-section">
+      <canvas id="trackCanvas" width="1600" height="600"></canvas>
+
+      <!-- 科室图例区 -->
+      <div class="legend-panel">
+        <div class="legend-title">科室排名</div>
+        <div id="legendList"></div>
+      </div>
+    </div>
+
+    <!-- 控制面板 -->
+    <div class="control-panel">
+      <button class="control-btn primary" id="replayBtn">重新播放</button>
+
+      <div class="metric-selector">
+        <label>权重指标:</label>
+        <select id="metricSelector">
+          <option value="composite">综合得分</option>
+          <option value="drugRatio">药占比</option>
+          <option value="cmi">CMI值</option>
+          <option value="avgStayDays">平均住院日</option>
+          <option value="surgeryCount">手术量</option>
+        </select>
+      </div>
+
+      <button class="control-btn secondary" id="exportPngBtn">导出PNG</button>
+      <button class="control-btn secondary" id="fullscreenBtn">全屏</button>
+    </div>
+  </div>
+
+  <script>
+    // ============ 数据和配置 ============
+    const CONFIG = {
+      canvasWidth: 1600,
+      canvasHeight: 600,
+      animationDuration: 4000,
+      fps: 60,
+      refreshInterval: 30000, // 30秒自动刷新
+      apiEndpoint: '/api/performance',
+      defaultDataFile: 'data/sample/dept_performance.json'
+    };
+
+    // 科室颜色配置
+    const DEPT_COLORS = {
+      '内科': '#FF6B6B',
+      '外科': '#4ECDC4',
+      '妇产科': '#FFE66D',
+      '儿科': '#95E1D3',
+      '骨科': '#F38181',
+      '神经科': '#AA96DA',
+      '心血管科': '#FCBF49',
+      '急诊科': '#00BBF9'
+    };
+
+    // 指标权重（默认均等）
+    const DEFAULT_WEIGHTS = {
+      drugRatio: 1.0,
+      cmi: 1.0,
+      avgStayDays: 1.0,
+      surgeryCount: 1.0,
+      outpatientCount: 0.5,
+      inpatientCount: 0.5
+    };
+
+    // ============ 状态管理 ============
+    let currentData = null;
+    let currentMonth = '';
+    let trackPositions = [];
+    let animationId = null;
+    let isAnimating = false;
+    let autoRefreshTimerId = null;
+    let lastSuccessfulData = null; // 容错：保留上一次成功的数据
+
+    // ============ 核心算法 ============
+
+    /**
+     * 归一化指标值（0-1）
+     */
+    function normalizeMetric(value, min, max, direction) {
+      if (max === min) return 0.5;
+      const normalized = (value - min) / (max - min);
+      return direction === 'higher-better' ? normalized : 1 - normalized;
+    }
+
+    /**
+     * 计算科室赛道距离
+     */
+    function calculateTrackDistance(metrics, allMetrics, weights) {
+      // 收集所有科室各指标的范围
+      const ranges = {};
+      for (const key of Object.keys(metrics)) {
+        if (key === 'deptName' || key === 'deptCode' || key === 'month') continue;
+        const values = allMetrics.map(m => m[key]);
+        ranges[key] = { min: Math.min(...values), max: Math.max(...values) };
+      }
+
+      let totalScore = 0;
+      let totalWeight = 0;
+
+      // 药占比（越低越好）
+      const drugNorm = normalizeMetric(
+        metrics.drugRatio,
+        ranges.drugRatio.min, ranges.drugRatio.max,
+        'lower-better'
+      );
+      totalScore += drugNorm * (weights.drugRatio || 1);
+      totalWeight += (weights.drugRatio || 1);
+
+      // CMI（越高越好）
+      const cmiNorm = normalizeMetric(
+        metrics.cmi,
+        ranges.cmi.min, ranges.cmi.max,
+        'higher-better'
+      );
+      totalScore += cmiNorm * (weights.cmi || 1);
+      totalWeight += (weights.cmi || 1);
+
+      // 平均住院日（越低越好）
+      const stayNorm = normalizeMetric(
+        metrics.avgStayDays,
+        ranges.avgStayDays.min, ranges.avgStayDays.max,
+        'lower-better'
+      );
+      totalScore += stayNorm * (weights.avgStayDays || 1);
+      totalWeight += (weights.avgStayDays || 1);
+
+      // 手术量（越高越好）
+      const surgeryNorm = normalizeMetric(
+        metrics.surgeryCount,
+        ranges.surgeryCount.min, ranges.surgeryCount.max,
+        'higher-better'
+      );
+      totalScore += surgeryNorm * (weights.surgeryCount || 1);
+      totalWeight += (weights.surgeryCount || 1);
+
+      return totalWeight > 0 ? totalScore / totalWeight : 0;
+    }
+
+    /**
+     * 计算所有科室赛道位置
+     */
+    function calculateAllPositions(departments, weights = DEFAULT_WEIGHTS) {
+      const allMetrics = departments.map(d => ({
+        drugRatio: d.drug_ratio,
+        cmi: d.cmi,
+        avgStayDays: d.avg_stay_days,
+        surgeryCount: d.surgery_count
+      }));
+
+      return departments.map((dept, index) => {
+        const metrics = {
+          drugRatio: dept.drug_ratio,
+          cmi: dept.cmi,
+          avgStayDays: dept.avg_stay_days,
+          surgeryCount: dept.surgery_count
+        };
+
+        const distance = calculateTrackDistance(metrics, allMetrics, weights);
+
+        return {
+          deptName: dept.dept_name,
+          deptCode: dept.dept_code,
+          distance: distance,
+          rawScore: distance * 100,
+          color: DEPT_COLORS[dept.dept_name] || '#FFFFFF',
+          metrics: metrics
+        };
+      }).sort((a, b) => b.distance - a.distance);
+    }
+
+    /**
+     * 缓动函数 - cubic ease-in-out
+     */
+    function easeInOutCubic(t) {
+      if (t < 0.5) return 4 * t * t * t;
+      return 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    // ============ 渲染函数 ============
+
+    /**
+     * 绘制赛道
+     */
+    function drawTrack(ctx, width, height) {
+      const trackY = height / 2;
+      const trackMargin = 80;
+      const trackLength = width - 2 * trackMargin;
+
+      // 绘制赛道背景
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.fillRect(trackMargin, trackY - 40, trackLength, 80);
+
+      // 绘制赛道边框
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(trackMargin, trackY - 40, trackLength, 80);
+
+      // 绘制起点线
+      ctx.fillStyle = '#00FF88';
+      ctx.fillRect(trackMargin, trackY - 45, 6, 90);
+
+      // 绘制终点线（格子图案）
+      const finishX = trackMargin + trackLength;
+      ctx.fillStyle = '#FFD700';
+      for (let i = 0; i < 9; i++) {
+        ctx.fillRect(finishX - 6, trackY - 40 + i * 10, 6, 10);
+      }
+
+      // 绘制里程标记
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+      ctx.font = '14px Microsoft YaHei';
+      for (let i = 1; i < 10; i++) {
+        const x = trackMargin + (trackLength / 10) * i;
+        ctx.fillRect(x, trackY - 45, 2, 90);
+        ctx.fillText(`${i * 10}%`, x - 10, trackY + 60);
+      }
+    }
+
+    /**
+     * 绘制跑者
+     */
+    function drawRunner(ctx, x, y, color, deptName, distance, rank) {
+      // 绘制光晕
+      const gradient = ctx.createRadialGradient(x, y, 0, x, y, 30);
+      gradient.addColorStop(0, color + '80');
+      gradient.addColorStop(1, 'transparent');
+      ctx.fillStyle = gradient;
+      ctx.beginPath();
+      ctx.arc(x, y, 30, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 绘制跑者主体（简化的跑步者图标）
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 绘制跑步者小人
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(x, y - 8, 6, 0, Math.PI * 2); // 头
+      ctx.fill();
+      ctx.fillRect(x - 4, y - 2, 8, 12); // 身体
+
+      // 绘制科室名称标签
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 14px Microsoft YaHei';
+      ctx.textAlign = 'center';
+      ctx.fillText(deptName, x, y - 35);
+
+      // 绘制距离百分比
+      ctx.fillStyle = '#00FF88';
+      ctx.font = '12px Microsoft YaHei';
+      ctx.fillText(`${(distance * 100).toFixed(1)}%`, x, y + 30);
+
+      // 绘制排名
+      ctx.fillStyle = '#FFD700';
+      ctx.font = 'bold 12px Microsoft YaHei';
+      ctx.fillText(`#${rank}`, x + 15, y - 25);
+    }
+
+    /**
+     * 渲染所有跑者位置
+     */
+    function renderRunners(ctx, positions, progress = 1) {
+      const { canvasWidth: width, canvasHeight: height } = CONFIG;
+      const trackY = height / 2;
+      const trackMargin = 80;
+      const trackLength = width - 2 * trackMargin;
+
+      // 清空画布并重绘赛道
+      ctx.clearRect(0, 0, width, height);
+      drawTrack(ctx, width, height);
+
+      // 绘制每个跑者
+      positions.forEach((pos, index) => {
+        const x = trackMargin + pos.distance * progress * trackLength;
+        const y = trackY + (index - positions.length / 2) * 20; // 错开高度避免重叠
+        drawRunner(ctx, x, y, pos.color, pos.deptName, pos.distance * progress, index + 1);
+      });
+    }
+
+    /**
+     * 更新图例面板
+     */
+    function updateLegend(positions) {
+      const legendList = document.getElementById('legendList');
+      legendList.innerHTML = positions.map((pos, index) => `
+        <div class="legend-item">
+          <div class="color-dot" style="background: ${pos.color}"></div>
+          <div class="dept-info">
+            <div class="dept-name">${pos.deptName}</div>
+            <div class="dept-distance">${(pos.distance * 100).toFixed(1)}%</div>
+          </div>
+          <span class="rank-badge">#${index + 1}</span>
+        </div>
+      `).join('');
+    }
+
+    // ============ 动画控制 ============
+
+    /**
+     * 执行赛道动画
+     */
+    function playAnimation(positions) {
+      const canvas = document.getElementById('trackCanvas');
+      const ctx = canvas.getContext('2d');
+      const { animationDuration } = CONFIG;
+
+      isAnimating = true;
+      document.getElementById('replayBtn').disabled = true;
+
+      const startTime = performance.now();
+
+      function animate(currentTime) {
+        if (!isAnimating) return;
+
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / animationDuration, 1);
+        const easedProgress = easeInOutCubic(progress);
+
+        renderRunners(ctx, positions, easedProgress);
+
+        if (progress < 1) {
+          animationId = requestAnimationFrame(animate);
+        } else {
+          isAnimating = false;
+          document.getElementById('replayBtn').disabled = false;
+          // 确保最终位置准确
+          renderRunners(ctx, positions, 1);
+        }
+      }
+
+      animationId = requestAnimationFrame(animate);
+    }
+
+    /**
+     * 停止动画
+     */
+    function stopAnimation() {
+      isAnimating = false;
+      if (animationId) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+      document.getElementById('replayBtn').disabled = false;
+    }
+
+    /**
+     * 重新播放
+     */
+    function replay() {
+      if (trackPositions.length > 0) {
+        playAnimation(trackPositions);
+      }
+    }
+
+    // ============ 数据加载 ============
+
+    /**
+     * 加载绩效数据
+     */
+    async function loadData(dataFile = CONFIG.defaultDataFile) {
+      try {
+        const response = await fetch(dataFile);
+        if (!response.ok) throw new Error('数据加载失败');
+
+        const data = await response.json();
+        currentData = data;
+        currentMonth = data.month;
+
+        // 更新月份显示
+        document.getElementById('currentMonth').textContent = currentMonth;
+
+        // 计算赛道位置
+        const departments = data.departments;
+        trackPositions = calculateAllPositions(departments);
+
+        // 更新图例
+        updateLegend(trackPositions);
+
+        // 渲染初始状态（不动画）
+        const canvas = document.getElementById('trackCanvas');
+        const ctx = canvas.getContext('2d');
+        renderRunners(ctx, trackPositions, 0);
+
+        // 开始动画
+        setTimeout(() => playAnimation(trackPositions), 500);
+
+        return true;
+      } catch (error) {
+        console.error('数据加载错误:', error);
+        showErrorToast();
+        return false;
+      }
+    }
+
+    /**
+     * 静默更新赛道（无闪烁）
+     */
+    function updateTrackSilently(positions) {
+      const canvas = document.getElementById('trackCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // 保存当前动画状态
+      const wasAnimating = isAnimating;
+      if (wasAnimating) stopAnimation();
+
+      // 重渲染
+      renderRunners(ctx, positions, 1);
+
+      // 更新图例
+      updateLegend(positions);
+
+      // 如果之前在动画，则继续动画
+      if (wasAnimating) {
+        setTimeout(() => playAnimation(positions), 100);
+      }
+    }
+
+    /**
+     * 获取最新数据（用于自动刷新）
+     * @returns {Promise<void>}
+     */
+    async function fetchLatestData() {
+      try {
+        const response = await fetch(CONFIG.defaultDataFile);
+        if (!response.ok) throw new Error('数据加载失败');
+
+        const data = await response.json();
+
+        // 保存成功加载的数据用于容错
+        lastSuccessfulData = {
+          data: data,
+          month: data.month
+        };
+
+        currentData = data;
+        currentMonth = data.month;
+
+        // 更新月份显示
+        document.getElementById('currentMonth').textContent = currentMonth;
+
+        // 计算赛道位置
+        const departments = data.departments;
+        trackPositions = calculateAllPositions(departments);
+
+        // 静默更新赛道（无闪烁）
+        updateTrackSilently(trackPositions);
+
+        return true;
+      } catch (error) {
+        console.error('数据刷新错误:', error);
+
+        // 容错处理：保留上一次成功的数据
+        if (lastSuccessfulData) {
+          console.warn('使用上一次成功的数据进行展示');
+          currentData = lastSuccessfulData.data;
+          currentMonth = lastSuccessfulData.month;
+          document.getElementById('currentMonth').textContent = currentMonth;
+          // 仍然尝试更新赛道，即使数据可能稍旧
+          updateTrackSilently(trackPositions);
+        }
+
+        showErrorToast();
+        return false;
+      }
+    }
+
+    /**
+     * 自动刷新数据
+     * @param {number} intervalSeconds - 刷新间隔（秒）
+     */
+    function autoRefresh(intervalSeconds) {
+      // 先清除之前的定时器
+      if (autoRefreshTimerId) {
+        clearInterval(autoRefreshTimerId);
+        autoRefreshTimerId = null;
+      }
+
+      // 设置新的定时器
+      const intervalMs = (intervalSeconds || CONFIG.refreshInterval / 1000) * 1000;
+      autoRefreshTimerId = setInterval(async () => {
+        showRefreshIndicator();
+        await fetchLatestData();
+        hideRefreshIndicator();
+      }, intervalMs);
+    }
+
+    /**
+     * 停止自动刷新
+     */
+    function stopAutoRefresh() {
+      if (autoRefreshTimerId) {
+        clearInterval(autoRefreshTimerId);
+        autoRefreshTimerId = null;
+      }
+    }
+
+    // ============ UI 辅助 ============
+
+    function showRefreshIndicator() {
+      document.getElementById('refreshIndicator').classList.add('show');
+    }
+
+    function hideRefreshIndicator() {
+      document.getElementById('refreshIndicator').classList.remove('show');
+    }
+
+    function showErrorToast() {
+      const toast = document.getElementById('errorToast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    // ============ 导出功能 ============
+
+    /**
+     * 导出PNG图片
+     */
+    function exportToPng() {
+      const canvas = document.getElementById('trackCanvas');
+      const link = document.createElement('a');
+      link.download = `marathon-track-${currentMonth}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    }
+
+    /**
+     * 全屏切换
+     */
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        document.exitFullscreen();
+      }
+    }
+
+    // ============ 初始化 ============
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // 绑定控制按钮事件
+      document.getElementById('replayBtn').addEventListener('click', replay);
+      document.getElementById('exportPngBtn').addEventListener('click', exportToPng);
+      document.getElementById('fullscreenBtn').addEventListener('click', toggleFullscreen);
+
+      // 绑定指标切换事件
+      document.getElementById('metricSelector').addEventListener('change', (e) => {
+        // 目前综合得分，切换其他指标可扩展
+        console.log('切换指标:', e.target.value);
+      });
+
+      // 设置Canvas尺寸
+      const canvas = document.getElementById('trackCanvas');
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth - 320; // 减去图例宽度
+      canvas.height = container.clientHeight - 40;
+
+      // 加载初始数据
+      await loadData();
+
+      // 启动自动刷新（30秒间隔）
+      autoRefresh(CONFIG.refreshInterval / 1000);
+    });
+
+    // 窗口大小变化时重新调整Canvas
+    window.addEventListener('resize', () => {
+      const canvas = document.getElementById('trackCanvas');
+      const container = canvas.parentElement;
+      canvas.width = container.clientWidth - 320;
+      canvas.height = container.clientHeight - 40;
+
+      // 重新渲染
+      if (trackPositions.length > 0) {
+        const ctx = canvas.getContext('2d');
+        renderRunners(ctx, trackPositions, 1);
+      }
+    });
+  </script>
+</body>
+</html>
